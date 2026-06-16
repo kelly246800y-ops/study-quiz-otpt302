@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OTPT 302 — Weeks 1–4 Quiz</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: #f0f2f7; color: #1a1a2e; min-height: 100vh; }
+
+  header { background: linear-gradient(135deg, #1a1a2e 0%, #16213e 60%, #0f3460 100%); color: white; padding: 28px 32px 22px; }
+  header h1 { font-size: 1.5rem; font-weight: 700; letter-spacing: 0.5px; }
+  header p { font-size: 0.85rem; color: #a0b4cc; margin-top: 4px; }
+
+  .controls { display: flex; gap: 12px; align-items: center; padding: 16px 32px; background: white; border-bottom: 1px solid #dde3ee; flex-wrap: wrap; }
+  .filter-btn { padding: 6px 16px; border: 1.5px solid #c0cce0; border-radius: 20px; background: white; color: #334; font-size: 0.8rem; cursor: pointer; transition: all 0.2s; font-weight: 500; }
+  .filter-btn:hover, .filter-btn.active { background: #0f3460; color: white; border-color: #0f3460; }
+  .score-bar { margin-left: auto; font-size: 0.85rem; font-weight: 600; color: #0f3460; }
+
+  .quiz-area { max-width: 860px; margin: 28px auto; padding: 0 20px 60px; }
+
+  .q-card { background: white; border-radius: 10px; padding: 22px 26px; margin-bottom: 18px; border: 1.5px solid #e0e6f0; box-shadow: 0 2px 6px rgba(0,0,0,0.04); transition: border-color 0.2s; }
+  .q-card.correct { border-color: #22a86a; background: #f0fdf6; }
+  .q-card.wrong { border-color: #e84c5a; background: #fff5f6; }
+  .q-card.skipped { border-color: #f5a623; background: #fffbf0; }
+
+  .q-tag { display: inline-block; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.8px; text-transform: uppercase; padding: 3px 9px; border-radius: 4px; margin-bottom: 10px; }
+  .tag-w1 { background: #e0e8ff; color: #2244cc; }
+  .tag-w2 { background: #e8f5e9; color: #1b7d3a; }
+  .tag-w3 { background: #fff3e0; color: #c25f00; }
+  .tag-w4 { background: #fce4ec; color: #b71c5d; }
+
+  .q-num { font-size: 0.72rem; color: #8896aa; margin-bottom: 6px; font-weight: 600; }
+  .q-text { font-size: 0.97rem; font-weight: 600; line-height: 1.5; margin-bottom: 16px; color: #1a1a2e; }
+
+  .options { display: flex; flex-direction: column; gap: 8px; }
+  .opt { padding: 10px 15px; border: 1.5px solid #dde3ee; border-radius: 7px; cursor: pointer; font-size: 0.88rem; transition: all 0.15s; line-height: 1.4; color: #222; background: white; text-align: left; width: 100%; }
+  .opt:hover:not(:disabled) { border-color: #0f3460; background: #f0f4ff; color: #0f3460; }
+  .opt.selected-correct { background: #e8faf2; border-color: #22a86a; color: #1a6b44; font-weight: 600; }
+  .opt.selected-wrong { background: #ffe8ea; border-color: #e84c5a; color: #b0141e; font-weight: 600; }
+  .opt.reveal-correct { background: #e8faf2; border-color: #22a86a; color: #1a6b44; font-weight: 600; }
+  .opt:disabled { cursor: default; }
+
+  .feedback { margin-top: 14px; padding: 11px 14px; border-radius: 7px; font-size: 0.85rem; line-height: 1.5; }
+  .feedback.correct { background: #d8f5e8; color: #155b33; border-left: 4px solid #22a86a; }
+  .feedback.wrong { background: #ffe0e3; color: #8b1220; border-left: 4px solid #e84c5a; }
+  .feedback.skipped { background: #fff0d0; color: #7a4400; border-left: 4px solid #f5a623; }
+  .feedback strong { display: block; margin-bottom: 3px; }
+
+  .skip-btn { margin-top: 10px; background: none; border: 1.5px solid #c0cce0; color: #667; padding: 6px 14px; border-radius: 6px; font-size: 0.8rem; cursor: pointer; }
+  .skip-btn:hover { border-color: #f5a623; color: #c25f00; }
+
+  .summary { background: white; border-radius: 10px; padding: 28px; text-align: center; margin-bottom: 28px; border: 1.5px solid #e0e6f0; display: none; }
+  .summary h2 { font-size: 1.3rem; color: #0f3460; margin-bottom: 10px; }
+  .summary .big-score { font-size: 3rem; font-weight: 800; color: #0f3460; line-height: 1; }
+  .summary .sub { font-size: 0.9rem; color: #667; margin-top: 6px; }
+  .summary .breakdown { display: flex; justify-content: center; gap: 24px; margin-top: 18px; flex-wrap: wrap; }
+  .summary .bd-item { font-size: 0.85rem; font-weight: 600; padding: 8px 16px; border-radius: 20px; }
+  .bd-c { background: #e8faf2; color: #1a6b44; }
+  .bd-w { background: #ffe0e3; color: #8b1220; }
+  .bd-s { background: #fff0d0; color: #7a4400; }
+
+  .restart-btn { margin-top: 20px; background: #0f3460; color: white; border: none; padding: 11px 28px; border-radius: 8px; font-size: 0.95rem; font-weight: 600; cursor: pointer; }
+  .restart-btn:hover { background: #1a4a80; }
+
+  .progress-bar-wrap { height: 5px; background: #e0e6f0; border-radius: 3px; margin: 14px 32px 0; }
+  .progress-bar-fill { height: 100%; background: linear-gradient(90deg, #22a86a, #0f3460); border-radius: 3px; transition: width 0.4s; }
+
+  #no-q { text-align: center; color: #889; padding: 40px; font-size: 0.95rem; display: none; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>OTPT 302 — Nervous System Conditions Quiz</h1>
+  <p>Weeks 1–4 · CVA · TBI · Brain Tumours · Degenerative Conditions · SCI · Peripheral Nerve · Infectious</p>
+</header>
+
+<div style="padding: 0 32px;">
+  <div class="progress-bar-wrap">
+    <div class="progress-bar-fill" id="progress" style="width:0%"></div>
+  </div>
+</div>
+
+<div class="controls">
+  <button class="filter-btn active" onclick="filterQuestions('all', this)">All Weeks</button>
+  <button class="filter-btn" onclick="filterQuestions('w1', this)">Week 1 — CVA / TBI / Tumours</button>
+  <button class="filter-btn" onclick="filterQuestions('w2', this)">Week 2 — Dementia / PD</button>
+  <button class="filter-btn" onclick="filterQuestions('w3', this)">Week 3 — ALS / HD / MS / SCI</button>
+  <button class="filter-btn" onclick="filterQuestions('w4', this)">Week 4 — Spine / GBS / Infectious</button>
+  <div class="score-bar" id="scoreBar">Score: 0/0</div>
+</div>
+
+<div class="quiz-area">
+  <div class="summary" id="summary">
+    <h2>Quiz Complete!</h2>
+    <div class="big-score" id="sumScore">—</div>
+    <div class="sub" id="sumSub"></div>
+    <div class="breakdown" id="sumBreak"></div>
+    <button class="restart-btn" onclick="restartQuiz()">Restart Quiz</button>
+  </div>
+  <div id="no-q">No questions match this filter.</div>
+  <div id="qContainer"></div>
+</div>
+
+<script>
+const ALL_QUESTIONS = [
+  // ===== WEEK 1: CVA =====
+  { week: "w1", text: "A 68-year-old client suddenly cannot lift their right arm and has slurred speech. Which mnemonic guides your immediate response, and what does each letter stand for?",
+    options: ["TRAP — Tremor, Rigidity, Akinesia, Postural instability", "BE FAST — Balance, Eyes, Face drooping, Arm weakness, Speech, Time", "ASIA — sensory and motor grading scale", "GCS — scoring eye, verbal, motor responses"],
+    answer: 1, explanation: "BE FAST is the stroke warning sign mnemonic: Balance, Eyes, Face drooping, Arm (or leg) weakness, Speech changes, Time — call 911 immediately even if symptoms resolve." },
+
+  { week: "w1", text: "What is the key difference between hemiplegia and hemiparesis?",
+    options: ["Hemiplegia is weakness on one side; hemiparesis is complete paralysis", "Hemiplegia is complete loss of function on one side; hemiparesis is weakness (not full paralysis)", "Hemiplegia affects the legs only; hemiparesis affects all four limbs", "They are synonymous terms for the same condition"],
+    answer: 1, explanation: "Hemiplegia = complete paralysis of one side. Hemiparesis = weakness (not full loss) of one side. Clinically important distinction for prognosis and treatment planning." },
+
+  { week: "w1", text: "A client post-left CVA has impaired figure-ground perception. Which functional challenge would you MOST expect?",
+    options: ["Difficulty understanding spatial relationships like top/bottom", "Inability to identify objects by touch alone", "Difficulty locating their toothbrush on a cluttered bathroom counter", "Inability to recognize familiar faces"],
+    answer: 2, explanation: "Figure-ground perception = identifying a target against a busy background. A cluttered counter is a classic challenge. The other options describe astereognosis, spatial relations, and prosopagnosia respectively." },
+
+  { week: "w1", text: "A client with right hemisphere CVA consistently bumps their left arm on the wheelchair and misses food on the left side of their plate. This is best described as:",
+    options: ["Agnosia", "Astereognosis", "Left personal and spatial unilateral neglect", "Broca's aphasia"],
+    answer: 2, explanation: "Unilateral neglect = inattention to one side of the body (personal) and/or environment (spatial). Right hemisphere strokes typically cause left-sided neglect. Missing food = spatial neglect; ignoring the arm = personal neglect." },
+
+  { week: "w1", text: "Which compensatory approach would an OTA use to address LEFT unilateral neglect during a treatment session?",
+    options: ["Place all items on the RIGHT (unaffected) side to maximize success", "Use CIMT to restrain the unaffected limb", "Arrange items and the call bell on the LEFT (affected) side; use visual anchors and scanning cues", "Provide verbal cues only — no environmental changes needed"],
+    answer: 2, explanation: "Compensatory strategy: place materials, call bell, and frequently used items on the NEGLECTED (left) side. Brightly coloured tape anchors and verbal cueing encourage full scanning. CIMT is remedial, not compensatory." },
+
+  { week: "w1", text: "A client post-CVA has Broca's aphasia. Which description is correct?",
+    options: ["Fluent speech but poor comprehension", "Understands language but cannot produce words", "Cannot read or write but speech is intact", "Complete loss of all language modalities"],
+    answer: 1, explanation: "Broca's (expressive) aphasia: comprehension is intact but the person cannot produce speech fluently. Wernicke's (receptive) aphasia is the reverse — fluent but incomprehensible speech." },
+
+  { week: "w1", text: "Neuroplasticity supports stroke recovery by:",
+    options: ["Permanently restoring the damaged brain tissue", "Allowing the brain to reorganize and form new neural connections", "Accelerating medication absorption after ischemia", "Reducing spasticity by blocking neurotransmitter release"],
+    answer: 1, explanation: "Neuroplasticity is the brain's ability to reorganize and form new neural pathways, which underpins functional recovery after stroke even when tissue is permanently lost." },
+
+  { week: "w1", text: "Which post-stroke complication is directly associated with improper shoulder positioning?",
+    options: ["DVT", "Aspiration", "Glenohumeral joint subluxation", "Urinary retention"],
+    answer: 2, explanation: "Glenohumeral subluxation (partial dislocation) occurs when the affected shoulder muscles cannot support the joint. Correct positioning and slings are used to prevent it. DVT is associated with immobility; aspiration with dysphagia." },
+
+  { week: "w1", text: "Nick (right hemisphere CVA, 72 y/o) reports taking significant time to find clothing and struggling to don it. As the PTA, your primary focus would be:",
+    options: ["Serial casting of the left upper extremity", "High-intensity gait training and seated rest breaks to address endurance for functional tasks", "Constraint-induced movement therapy of the right arm", "Splinting the left hand"],
+    answer: 1, explanation: "The PTA focus is on mobility, gait, and endurance. Nick fatigues walking to/from therapy — high-intensity gait training with rest breaks addresses this. The OTA addresses dressing strategies and figure-ground/scanning deficits." },
+
+  { week: "w1", text: "A type of stroke caused by a ruptured aneurysm is classified as:",
+    options: ["Ischemic (thrombotic)", "Transient Ischemic Attack (TIA)", "Hemorrhagic (intracranial)", "Embolic"],
+    answer: 2, explanation: "Hemorrhagic stroke is caused by bleeding into or around the brain — causes include hypertension, ruptured aneurysm, or AV malformation. Ischemic strokes are caused by clots (thrombosis or embolism)." },
+
+  // ===== WEEK 1: TBI =====
+  { week: "w1", text: "On the Glasgow Coma Scale (GCS), a score of 7 would indicate:",
+    options: ["Mild TBI", "Moderate TBI", "Severe TBI", "Persistent vegetative state"],
+    answer: 2, explanation: "GCS: Mild = 13–15, Moderate = 9–12, Severe = 4–8, Persistent vegetative state = 3. A score of 7 falls in the severe range." },
+
+  { week: "w1", text: "An epidural hematoma is characterized by:",
+    options: ["Venous blood, slow progression, common in older adults", "Arterial blood, lucid interval followed by rapid decline — medical emergency", "Bleeding into subarachnoid space, similar to hemorrhagic stroke", "Bleeding within brain tissue causing focal deficits"],
+    answer: 1, explanation: "Epidural hematoma: arterial blood (faster accumulation), classic 'lucid interval' (client seems okay then rapidly deteriorates) — a true medical emergency. Subdural = venous, slow progression, common in older adults." },
+
+  { week: "w1", text: "A client with TBI is pacing, pulling at their IV lines, and yelling. Before labelling this as agitation, what should you check FIRST?",
+    options: ["Review their GCS score from admission", "Check for pain, hunger, thirst, fatigue, bathroom needs, or an overwhelming environment", "Administer sedation as prescribed", "Restrain the client to prevent harm"],
+    answer: 1, explanation: "Behaviour in TBI often communicates an unmet need. Always address basics first: pain, hunger, thirst, fatigue, bowel/bladder needs, and sensory overload before interpreting as purely behavioural agitation." },
+
+  { week: "w1", text: "During the 'Confused/Early Recovery' stage of TBI, the most appropriate OTA/PTA approach is:",
+    options: ["Complex multi-step ADL retraining with minimal cueing", "Frequent cueing, simple one-step instructions, reduced environmental distractions", "Community reintegration tasks and vocational training", "Intensive cognitive rehabilitation with dual-task exercises"],
+    answer: 1, explanation: "In the confused/early recovery stage, clients have poor memory and impaired safety awareness. The approach uses simple 1-step instructions, frequent cueing, and a calm, low-distraction environment." },
+
+  { week: "w1", text: "Signs of a depressed skull fracture include raccoon eyes and Battle's sign. What do these indicate?",
+    options: ["Raccoon eyes = orbital fracture; Battle's sign = basilar skull fracture (bruising behind ears)", "Both are signs of subarachnoid hemorrhage only", "Raccoon eyes = subdural hematoma; Battle's sign = epidural hematoma", "These are signs of increased intracranial pressure without fracture"],
+    answer: 0, explanation: "Raccoon eyes (periorbital bruising) indicate orbital/anterior fossa fracture; Battle's sign (bruising behind the ear) indicates mastoid/temporal bone fracture — both are classic basilar skull fracture signs." },
+
+  // ===== WEEK 1: Brain Tumours =====
+  { week: "w1", text: "A client with a cerebellar brain tumour is most likely to present with which primary symptom cluster?",
+    options: ["Aphasia, seizures, cognitive deficits", "Gait disturbance, nystagmus, balance difficulty, clumsiness", "Hemiparesis, sensory loss, visual dysfunction", "Headache, nausea, drowsiness only"],
+    answer: 1, explanation: "Cerebellar tumours primarily affect coordination, balance, and eye movement (nystagmus, gait disturbance, clumsiness). Cerebral tumours produce headache, weakness, aphasia, seizures, and cognitive changes." },
+
+  { week: "w1", text: "Is exercise safe for clients undergoing brain tumour treatment?",
+    options: ["No — any exercise is contraindicated during cancer treatment", "Yes — but it must be individualized based on medical status, blood counts, fracture risk, and physician clearance", "Only aerobic exercise; no strength training permitted", "Only during remission, not during active treatment"],
+    answer: 1, explanation: "Exercise is generally safe and beneficial for cancer patients but must be individualized. Key considerations: treatment side effects, blood counts, immunosuppression, fracture risk, and fatigue. Always get physician clearance." },
+
+  // ===== WEEK 2: Dementia / AD / PD =====
+  { week: "w2", text: "Dementia is best defined as:",
+    options: ["A single disease causing memory loss", "Alzheimer's disease specifically", "An umbrella term for significant decline in mental ability that interferes with daily function", "A normal part of aging"],
+    answer: 2, explanation: "Dementia is NOT a single disease — it is an umbrella term. Alzheimer's disease is one TYPE of dementia, accounting for 60–80% of cases. Memory loss must have a functional impact to qualify as dementia." },
+
+  { week: "w2", text: "The MMSE and MoCA are used to assess cognition in suspected dementia. What scores indicate impairment?",
+    options: ["MMSE < 30/30; MoCA < 25/30", "MMSE < 24/30; MoCA < 18/30", "MMSE < 18/30; MoCA < 24/30", "Both use a cutoff of < 20/30"],
+    answer: 1, explanation: "MMSE: scored out of 30, cutoff <24 indicates impairment. MoCA: scored out of 30, cutoff <18 indicates significant impairment. Both are clinical cognitive screening tools used in dementia assessment." },
+
+  { week: "w2", text: "In Alzheimer's Disease, which protein forms deposits BETWEEN neurons?",
+    options: ["Tau tangles", "Lewy bodies", "Amyloid plaques", "Alpha-synuclein"],
+    answer: 2, explanation: "Amyloid plaques form between neurons (extracellular). Tau tangles form INSIDE neurons. Both disrupt synaptic transmission and eventually cause neuronal death. Lewy bodies are associated with Parkinson's/Lewy Body Dementia." },
+
+  { week: "w2", text: "A client with Alzheimer's is at Stage 6. Which presentation is MOST characteristic?",
+    options: ["Word-finding difficulty, misplacing objects, decreased planning", "Major memory gaps, needs help choosing season-appropriate clothing", "Severe cognitive decline, incontinence, forgets spouse's name, delusions/hallucinations, extensive ADL help", "Does not respond to environment, mutism, cannot walk"],
+    answer: 2, explanation: "Stage 6 (moderate-midstage): severe decline, personality changes, extensive ADL help needed, incontinence, may forget spouse's name, delusions/hallucinations, compulsive behaviours. Stage 7 = mutism and complete dependence." },
+
+  { week: "w2", text: "Meiling (72 y/o, AD, post-hip fracture) reuses raw meat packaging for leftovers and leaves the stove on. As the OTA, what is your priority?",
+    options: ["Discharge immediately — she is unsafe at home", "Implement structured routine, compensatory ADL strategies, environmental modification, and caregiver/patient education before discharge", "Provide only general exercise to improve her cognition", "Restrict all cooking activities permanently"],
+    answer: 1, explanation: "OTA role: structured routine (critical post-surgery for clients with cognitive changes), compensatory strategies, environmental modifications (grab bars, high chairs), and training both client and caregiver BEFORE discharge. Independence should be supported, not eliminated." },
+
+  { week: "w2", text: "In Parkinson's Disease, which brain structure is primarily affected and what neurotransmitter is deficient?",
+    options: ["Frontal cortex; GABA", "Substantia nigra; dopamine", "Hippocampus; acetylcholine", "Basal ganglia; serotonin"],
+    answer: 1, explanation: "PD pathology: dopamine-producing neurons in the substantia nigra degenerate, causing dopamine deficiency. This disrupts motor control circuits, producing the cardinal TRAP signs." },
+
+  { week: "w2", text: "What does TRAP stand for in Parkinson's Disease?",
+    options: ["Tremor, Rigidity, Akinesia/Bradykinesia, Postural Instability", "Tone, Reflexes, Ataxia, Paralysis", "Tremor, ROM loss, Apraxia, Pain", "Tone, Rigidity, Atrophy, Paresis"],
+    answer: 0, explanation: "TRAP: Tremor (resting 'pill-rolling'), Rigidity (cogwheel or lead-pipe), Akinesia/Bradykinesia (loss of/slow movement), Postural Instability (impaired balance, fall risk). These are the four cardinal signs of PD." },
+
+  { week: "w2", text: "A client with PD at Hoehn & Yahr Stage 3 presents with balance impairment but remains physically independent. What is the PRIMARY rehab focus?",
+    options: ["Neuroprotection and maintaining high-level fitness", "Managing balance deficits and increasing fall risk awareness", "Caregiver support and environmental adaptation for wheelchair use", "Palliative care and comfort"],
+    answer: 1, explanation: "H&Y Stage 3 = bilateral involvement with balance impairment — the person is still independent but automatic postural adjustments are compromised. Primary focus shifts to balance training and fall risk reduction." },
+
+  { week: "w2", text: "Orthostatic hypotension is a key precaution in PD. What is the appropriate clinical management?",
+    options: ["Avoid all position changes during therapy", "Allow the client time to readjust slowly with position changes; be patient with transitions", "Administer antihypertensive medication before each session", "Keep the client supine throughout the session"],
+    answer: 1, explanation: "Orthostatic hypotension in PD: BP drops upon position change causing dizziness and fall risk. Management = slow, gradual position changes with adequate time to readjust. Do not rush transitions from lying to sitting to standing." },
+
+  { week: "w2", text: "Freezing of gait (FOG) in PD is most likely to be triggered by:",
+    options: ["Open spaces and slow walking", "Doorways, tight turns, crowds, and dual-task situations", "High-intensity aerobic exercise", "Aquatic therapy environments"],
+    answer: 1, explanation: "FOG triggers: doorways, wide turns (paradoxically, tight turns are more problematic), crowds, stressful situations, and dual tasks (which increase anxiety). External cues (visual/auditory) are key management strategies." },
+
+  { week: "w2", text: "Which type of rigidity in PD has CONSTANT resistance throughout passive movement with no change in intensity?",
+    options: ["Cogwheel rigidity", "Clasp-knife rigidity", "Lead-pipe rigidity", "Spastic rigidity"],
+    answer: 2, explanation: "Lead-pipe rigidity = constant, uniform resistance throughout the range with no variation in intensity. Cogwheel rigidity = resistance that changes in intensity (often feels like a ratcheting sensation), related to tremor superimposed on rigidity." },
+
+  { week: "w2", text: "Vascular dementia differs from Alzheimer's Disease in its pattern of cognitive decline:",
+    options: ["Gradual, insidious onset vs. stepwise decline in vascular dementia", "Stepwise (sudden drops) in vascular dementia vs. gradual insidious decline in AD", "Both present with identical stepwise decline", "Vascular dementia presents with tremor as the first symptom"],
+    answer: 1, explanation: "Vascular dementia: STEPWISE cognitive decline — distinct episodes of sudden worsening (each corresponding to a vascular event). Alzheimer's: gradual, insidious, continuous decline. This difference helps distinguish the two clinically." },
+
+  // ===== WEEK 3: ALS =====
+  { week: "w3", text: "ALS destroys which combination of motor neurons?",
+    options: ["Upper motor neurons only", "Lower motor neurons only", "Both upper AND lower motor neurons simultaneously", "Sensory neurons primarily"],
+    answer: 2, explanation: "ALS uniquely destroys BOTH UMN and LMN simultaneously. UMN signs: spasticity, hyperreflexia, Babinski. LMN signs: flaccidity, muscle atrophy, fasciculations, hyporeflexia. Sensory neurons are typically SPARED." },
+
+  { week: "w3", text: "What is the typical pattern of symptom onset in ALS?",
+    options: ["Starts symmetrically in both legs simultaneously", "Starts asymmetrically (one limb or side), then progresses to become symmetrical", "Starts with cognitive/behavioural changes before motor symptoms", "Starts with respiratory failure"],
+    answer: 1, explanation: "ALS characteristically starts ASYMMETRICALLY — one limb or one side — then progressively spreads and becomes bilateral/symmetrical. Early symptoms: fine motor weakness, foot slapping, tripping. Sensory involvement is typically absent." },
+
+  { week: "w3", text: "A client with Bulbar-Onset ALS is most likely to present with which early symptoms?",
+    options: ["Foot drop, difficulty gripping, writing difficulty", "Voice/speech changes, tongue changes, swallowing difficulties", "Bilateral leg weakness, falls, wheelchair dependence", "Respiratory failure requiring ventilator support"],
+    answer: 1, explanation: "Bulbar-onset ALS (~30% of cases) affects cranial nerves controlling speech and swallowing first: slurred speech (dysarthria), tongue changes/paralysis, decreased lip movement, and dysphagia. Limb-onset starts with fine motor and gait issues." },
+
+  { week: "w3", text: "Why do clients with ALS fatigue so rapidly?",
+    options: ["They have poor motivation for therapy", "They have severe cardiorespiratory disease", "They work at maximum available muscle strength for even basic tasks, leaving little reserve", "Medication side effects cause fatigue in all ALS clients"],
+    answer: 2, explanation: "As motor neurons are lost, remaining neurons and muscles work at maximum capacity even for simple tasks. This means even minor activities are physiologically demanding, leading to rapid fatigue. Exercise must avoid overexertion." },
+
+  { week: "w3", text: "What percentage of people with ALS experience falls or are prone to falling?",
+    options: ["10%", "25%", "46%", "75%"],
+    answer: 2, explanation: "Approximately 46% of people with ALS fall or are prone to falling, due to progressive muscle weakness, foot drop, and balance impairment. Fall prevention and gait aid prescription are critical OTA/PTA roles." },
+
+  // ===== WEEK 3: HD =====
+  { week: "w3", text: "Huntington's Disease is caused by:",
+    options: ["Unknown environmental triggers, similar to PD", "Autosomal dominant genetic mutation — 50% chance of inheritance", "Viral infection destroying basal ganglia neurons", "Autoimmune attack on myelin"],
+    answer: 1, explanation: "HD is autosomal dominant: if one parent carries the gene, each child has a 50% chance of inheriting the condition. The mutation causes destruction of GABA-producing neurons in the frontal cortex and basal ganglia (caudate nucleus)." },
+
+  { week: "w3", text: "Chorea, the hallmark of Huntington's Disease, is best described as:",
+    options: ["Sustained muscle contractions causing abnormal postures", "Random, uncontrollable, jerky involuntary movements", "Slowness of voluntary movement", "Resting tremor of the hands"],
+    answer: 1, explanation: "Chorea = random, uncontrollable, jerky involuntary movements — the hallmark of HD. It starts subtle (fidgeting) and progresses to large, whole-body movements. Dystonia (sustained abnormal postures) can also occur. Bradykinesia describes PD." },
+
+  // ===== WEEK 3: MS =====
+  { week: "w3", text: "MS involves scarring of the myelin sheath. What does this mean for nerve communication?",
+    options: ["Nerve transmission speeds up permanently", "Demyelination disrupts and slows nerve conduction; scars are not normal myelin", "Only motor signals are affected; sensory signals remain intact", "The nerve cell body is destroyed, causing permanent irreversible loss"],
+    answer: 1, explanation: "MS = demyelinating autoimmune disease. The immune system attacks myelin, forming plaques/scars that slow and disrupt nerve conduction. Scar tissue is not functional myelin. Even in remission, the disease continues to progress." },
+
+  { week: "w3", text: "Uhthoff's phenomenon refers to:",
+    options: ["Sudden worsening of MS during a viral infection", "Temporary worsening of MS symptoms with even small increases in body temperature", "The pattern of relapse and remission in RRMS", "Bladder dysfunction caused by MS plaques"],
+    answer: 1, explanation: "Uhthoff's phenomenon: heat (even a small temp increase) temporarily worsens MS neurological symptoms. Critical precautions: no hot tubs, avoid sun, pool temp ≤80–85°F (26–29°C), schedule therapy in the morning, cool clothing." },
+
+  { week: "w3", text: "Primary Progressive MS (PPMS) is considered the most difficult type to manage because:",
+    options: ["It exclusively affects the spinal cord", "It starts with relapse/remission but transitions to steady worsening", "There are no relapses — the disease worsens steadily from onset with no remission periods", "It only occurs in children under 18"],
+    answer: 2, explanation: "PPMS: NO relapse-remission pattern — disease worsens continuously from onset. There is no 'good period' to work with. This makes it the most challenging course to treat. Craig's case from class illustrated PPMS management." },
+
+  { week: "w3", text: "For a client with MS and lower extremity weakness, which muscles most commonly require stretching vs. strengthening?",
+    options: ["Stretch quadriceps; strengthen hip flexors", "Stretch hip flexors, plantarflexors, hamstrings; strengthen quadriceps and back extensors", "Stretch back extensors; strengthen plantarflexors", "Stretch adductors only; strengthen everything else"],
+    answer: 1, explanation: "MS muscle imbalances: TIGHT muscles (need stretching) = hip flexors, plantarflexors, hamstrings, adductors, pectorals. WEAK muscles (need strengthening) = quadriceps, back extensors, quadratus lumborum. Gravity pulls toward the flexed/slumped pattern." },
+
+  // ===== WEEK 3: SCI =====
+  { week: "w3", text: "A client with a C5 spinal cord injury would be classified as:",
+    options: ["Paraplegic — involvement of lower extremities only", "Tetraplegic (quadriplegic) — involvement of all four limbs, with possible breathing impairment", "Paraplegic with preserved upper extremity function", "No motor involvement since C5 is low cervical"],
+    answer: 1, explanation: "Cervical injuries (C1–C8) cause tetraplegia/quadriplegia — involvement of all four limbs. C4 and above may also require ventilator support. C5 retains some shoulder function but lacks hand/finger control." },
+
+  { week: "w3", text: "ASIA Grade B is described as:",
+    options: ["No motor or sensory function preserved below injury level", "Sensory preserved below injury level (including S4-S5) but no motor function preserved", "Motor preserved but >50% of key muscles below injury level are <3/5 strength", "Normal motor and sensory function"],
+    answer: 1, explanation: "ASIA B = Sensory Incomplete: sensory function is preserved below the injury level (including S4-S5 sacral segments), BUT no motor function is preserved below the level of injury. S4-S5 relates to bowel/bladder innervation." },
+
+  { week: "w3", text: "Why are S4-S5 sacral segments specifically assessed in SCI?",
+    options: ["They innervate the hip flexors and are needed for ambulation", "They control the anal sphincter and are key indicators of bowel/bladder function — critical in distinguishing ASIA grades", "They are the most commonly injured levels in SCI", "They control respiratory function in high cervical injuries"],
+    answer: 1, explanation: "S4-S5 innervate the anal sphincter and external urethral sphincter. Their presence or absence is the key distinction between ASIA A (none) and ASIA B (sensory preserved including S4-S5). Bowel/bladder function dramatically affects quality of life." },
+
+  { week: "w3", text: "A client with C6 SCI would be expected to require what type of transfer assistance?",
+    options: ["Full mechanical lift — no upper extremity function", "Sliding board transfers possible using returning triceps/elbow extension, though may not yet be fully independent", "Fully independent lateral transfers without equipment", "Standing pivot transfer with minimal assist"],
+    answer: 1, explanation: "C6: triceps and elbow extension begin to return, enabling sliding board transfers (often with some assistance initially). C1-C5: mechanical lift required. C7-T6: increasing UE strength allows greater transfer independence." },
+
+  // ===== WEEK 4: Spine =====
+  { week: "w4", text: "In Degenerative Disc Disease (DDD), pain is typically WORSENED by which movement?",
+    options: ["Lumbar flexion and sitting", "Spinal extension — narrows the foramen and compresses posterior structures", "Lying supine in a non-weight-bearing position", "Aquatic exercise"],
+    answer: 1, explanation: "DDD pain is typically WORSE with extension (further narrows the intervertebral foramen, compresses posterior structures). Compare with herniated discs where flexion aggravates symptoms." },
+
+  { week: "w4", text: "Spinal stenosis pain characteristically IMPROVES with which position?",
+    options: ["Standing upright", "Walking at normal speed", "Spinal extension", "Flexion, sitting, or rest — which opens the spinal canal"],
+    answer: 3, explanation: "Spinal stenosis: pain worse with extension and walking (narrows canal further). IMPROVES with flexion, sitting, rest — positions that open the canal. Clients often lean forward on a cart or recliner. A walker promotes forward-leaning posture." },
+
+  { week: "w4", text: "Cauda Equina Syndrome is a severe complication of spinal stenosis or disc herniation. What makes it a medical emergency?",
+    options: ["It causes severe radiating arm pain", "It results in bowel and bladder dysfunction requiring urgent intervention", "It causes complete upper motor neuron paralysis", "It produces autonomic dysreflexia"],
+    answer: 1, explanation: "Cauda Equina Syndrome: compression of the cauda equina nerve roots causes bowel AND bladder dysfunction (incontinence or retention) — this is a surgical EMERGENCY. Delayed treatment risks permanent loss of bowel/bladder function." },
+
+  { week: "w4", text: "Cervical disc herniation aggravating factors differ from lumbar: a cervical collar may be prescribed short-term. Why should long-term cervical collar use be avoided?",
+    options: ["It causes pressure injuries on the face", "It leads to muscle atrophy, decreased ROM, and over-reliance", "It aggravates cervical extension", "It increases the risk of falls"],
+    answer: 1, explanation: "Short-term cervical collar use is appropriate for herniated cervical disc. Long-term use causes: neck muscle atrophy (disuse), decreased ROM, and psychological over-reliance on the collar. Exercise and posture education are preferable long-term." },
+
+  { week: "w4", text: "Sheri (32 y/o, acute left sciatica, left foot drop) needs to descend stairs. Which strategy is correct?",
+    options: ["Lead with the LEFT (bad) leg going DOWN; lead with RIGHT (good) leg going UP", "Lead with the RIGHT (good) leg going DOWN; lead with LEFT (bad) leg going UP", "Use a step-through pattern only; step-to is not recommended", "Avoid all stair use until sciatica fully resolves"],
+    answer: 0, explanation: "Memory aid: 'Up with the good, down with the bad.' Going DOWN: affected (bad) leg leads first. Going UP: unaffected (good) leg leads first. This minimizes load on the painful/weak leg and reduces fall risk." },
+
+  { week: "w4", text: "A Trendelenburg gait pattern is caused by weakness of which muscle?",
+    options: ["Gluteus maximus", "Gluteus medius", "Iliopsoas", "Tibialis anterior"],
+    answer: 1, explanation: "Gluteus medius normally stabilizes the pelvis during single-leg stance. Weakness → opposite pelvis drops when the weak-side leg bears weight (Trendelenburg SIGN). Client compensates by leaning trunk toward the weak side = Trendelenburg GAIT." },
+
+  { week: "w4", text: "During a Straight Leg Raise (SLR) test, pain occurring AFTER approximately 70 degrees of elevation may indicate:",
+    options: ["Standard disc herniation at L4-L5", "Piriformis syndrome", "A tumour or posterior hip mass — refer to physician immediately", "Normal hamstring tightness"],
+    answer: 2, explanation: "SLR positive for disc/sciatic pain typically occurs BEFORE 70 degrees. Pain at 70+ degrees is NOT characteristic of discogenic sciatica — it raises suspicion for a tumour or posterior hip mass. ALWAYS refer to physician for further investigation." },
+
+  // ===== WEEK 4: GBS =====
+  { week: "w4", text: "Guillain-Barré Syndrome (GBS) affects which part of the nervous system and what is the direction of paralysis?",
+    options: ["Upper motor neuron; descending paralysis from head to feet", "Lower motor neuron/peripheral nerves; ascending weakness/paralysis starting in the lower extremities", "Spinal cord; transverse paralysis at one level", "CNS only; causing spasticity and hyperreflexia"],
+    answer: 1, explanation: "GBS: acute inflammatory condition affecting spinal/peripheral/cranial nerves (LMN). Classic pattern: ASCENDING weakness starting in lower extremities, progressing upward bilaterally. LMN = flaccid weakness, NOT spasticity. Can progress to respiratory failure requiring ICU." },
+
+  { week: "w4", text: "In the ACUTE phase of GBS, the most appropriate OTA/PTA interventions include:",
+    options: ["Progressive resistance training to rebuild strength", "PROM, positioning, splinting to prevent contractures, pressure sore prevention, fatigue monitoring", "High-intensity gait training to prevent deconditioning", "Community reintegration and vocational training"],
+    answer: 1, explanation: "Acute GBS: PROM (not AROM or resistance yet — too early), positioning, splinting to prevent contractures, pressure sore prevention (immobility risk), and fatigue monitoring. Recovery phase transitions to AROM progression and gentle functional activity." },
+
+  { week: "w4", text: "GBS is typically triggered by:",
+    options: ["Genetic mutation causing progressive demyelination", "Post-viral infection (respiratory or GI) that triggers immune attack on peripheral myelin", "Autoimmune attack on the myelin in the CNS/spinal cord", "Toxin exposure at occupational sites"],
+    answer: 1, explanation: "GBS most commonly follows a viral infection (respiratory or GI — often 1-3 weeks before onset). The immune response mistakenly attacks peripheral myelin. Unlike MS (CNS demyelination), GBS affects the PERIPHERAL nervous system." },
+
+  // ===== WEEK 4: Infectious =====
+  { week: "w4", text: "Kernig's sign, used to diagnose meningitis, is positive when:",
+    options: ["Neck flexion causes hip and knee flexion", "The client cannot fully extend the knee when the hip is flexed to 90 degrees", "Percussion of the spine causes radiating pain", "Blood pressure drops with position change"],
+    answer: 1, explanation: "Kernig's sign: positive when the knee CANNOT be fully straightened when the hip is flexed to 90°. Mnemonic: Kernig = Knee extension is painful. Brudzinski's sign = Neck flexion → involuntary hip and knee flexion." },
+
+  { week: "w4", text: "What is the key difference between meningitis and encephalitis?",
+    options: ["Meningitis affects brain tissue; encephalitis affects the meninges", "Meningitis = inflammation of meninges (membranes around brain/spinal cord); Encephalitis = inflammation of brain tissue itself", "They are the same condition with different names", "Meningitis is viral only; encephalitis is bacterial only"],
+    answer: 1, explanation: "Meningitis = inflamed MENINGES (protective membranes surrounding the brain and spinal cord). Encephalitis = inflamed BRAIN TISSUE directly. Both can follow infections, but encephalitis can also be transmitted by mosquito/tick bites." },
+
+  { week: "w4", text: "A client has recovered from bacterial meningitis but has residual gait and balance problems and memory difficulties. Is rehabilitation appropriate?",
+    options: ["No — rehabilitation is contraindicated post-infectious neurological conditions", "Yes — both conditions can result in lasting functional deficits including gait, balance, memory, strength, and communication impairments", "Only SLP is appropriate; PT and OT have no role", "Only during the acute infectious phase"],
+    answer: 1, explanation: "Rehabilitation IS appropriate post-meningitis/encephalitis. Residual deficits can include: gait/balance problems, cognitive/memory difficulties, muscle weakness, communication and swallowing impairments, hearing/vision changes, fatigue. Full MDT rehab is indicated." },
+
+  { week: "w4", text: "Autonomic Dysreflexia (AD) is a life-threatening complication of SCI at or above T6. What is the IMMEDIATE first response?",
+    options: ["Apply heating pads to warm the client", "Administer antihypertensive medication without checking the cause", "Sit the client UPRIGHT, loosen clothing, identify and remove the noxious stimulus (check bladder first), and call for medical assistance", "Lay the client flat to improve blood flow"],
+    answer: 2, explanation: "AD: sudden severe hypertension triggered by noxious stimulus below injury level. IMMEDIATE: sit client UPRIGHT (helps lower BP), loosen clothing, find/remove stimulus (bladder distension most common → check catheter), call for help. Monitor BP — stroke risk if untreated." },
+
+  { week: "w4", text: "Heterotopic Ossification (HO) in SCI is characterized by:",
+    options: ["Blood clots forming in deep leg veins", "Bone formation in abnormal soft tissue locations (commonly hips, knees, shoulders)", "Severe hypertension caused by noxious stimuli", "Progressive muscle atrophy below the injury level"],
+    answer: 1, explanation: "HO = bone formation in SOFT TISSUE at abnormal sites — commonly hips, knees, elbows, shoulders. Presents with: swelling, warmth, decreased ROM, stiffness, pain with movement. Management: medications, gentle PROM/AAROM, positioning." }
+];
+
+let activeFilter = 'all';
+let answered = 0, correct = 0, wrong = 0, skippedCount = 0;
+let visibleQuestions = [];
+
+function getFiltered() {
+  return activeFilter === 'all' ? ALL_QUESTIONS : ALL_QUESTIONS.filter(q => q.week === activeFilter);
+}
+
+function filterQuestions(week, btn) {
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  activeFilter = week;
+  restartQuiz();
+}
+
+function restartQuiz() {
+  answered = 0; correct = 0; wrong = 0; skippedCount = 0;
+  document.getElementById('summary').style.display = 'none';
+  document.getElementById('scoreBar').textContent = 'Score: 0/0';
+  document.getElementById('progress').style.width = '0%';
+  renderQuestions();
+}
+
+function renderQuestions() {
+  visibleQuestions = getFiltered();
+  const container = document.getElementById('qContainer');
+  const noQ = document.getElementById('no-q');
+  if (visibleQuestions.length === 0) { container.innerHTML = ''; noQ.style.display = 'block'; return; }
+  noQ.style.display = 'none';
+
+  container.innerHTML = visibleQuestions.map((q, i) => {
+    const tagClass = 'tag-' + q.week;
+    const tagLabel = { w1: 'Week 1', w2: 'Week 2', w3: 'Week 3', w4: 'Week 4' }[q.week];
+    const opts = q.options.map((opt, j) =>
+      `<button class="opt" id="opt_${i}_${j}" onclick="selectAnswer(${i}, ${j})">${String.fromCharCode(65+j)}. ${opt}</button>`
+    ).join('');
+    return `<div class="q-card" id="card_${i}">
+      <div class="q-num">Q${i+1} of ${visibleQuestions.length}</div>
+      <div><span class="q-tag ${tagClass}">${tagLabel}</span></div>
+      <div class="q-text">${q.text}</div>
+      <div class="options" id="opts_${i}">${opts}</div>
+      <button class="skip-btn" id="skip_${i}" onclick="skipQuestion(${i})">Skip this question</button>
+      <div id="fb_${i}"></div>
+    </div>`;
+  }).join('');
+}
+
+function selectAnswer(qIndex, optIndex) {
+  const q = visibleQuestions[qIndex];
+  const card = document.getElementById('card_' + qIndex);
+  if (card.classList.contains('correct') || card.classList.contains('wrong') || card.classList.contains('skipped')) return;
+
+  document.getElementById('skip_' + qIndex).style.display = 'none';
+  const isCorrect = optIndex === q.answer;
+
+  for (let j = 0; j < q.options.length; j++) {
+    const btn = document.getElementById('opt_' + qIndex + '_' + j);
+    btn.disabled = true;
+    if (j === q.answer) btn.classList.add('reveal-correct');
+  }
+
+  const selectedBtn = document.getElementById('opt_' + qIndex + '_' + optIndex);
+  if (isCorrect) {
+    selectedBtn.classList.add('selected-correct');
+    card.classList.add('correct');
+    correct++;
+  } else {
+    selectedBtn.classList.add('selected-wrong');
+    card.classList.add('wrong');
+    wrong++;
+  }
+  answered++;
+  updateScore();
+
+  const fb = document.getElementById('fb_' + qIndex);
+  fb.innerHTML = `<div class="feedback ${isCorrect ? 'correct' : 'wrong'}"><strong>${isCorrect ? '✓ Correct!' : '✗ Incorrect'}</strong>${q.explanation}</div>`;
+
+  if (answered + skippedCount === visibleQuestions.length) showSummary();
+}
+
+function skipQuestion(qIndex) {
+  const q = visibleQuestions[qIndex];
+  const card = document.getElementById('card_' + qIndex);
+  if (card.classList.contains('correct') || card.classList.contains('wrong') || card.classList.contains('skipped')) return;
+
+  document.getElementById('skip_' + qIndex).style.display = 'none';
+  for (let j = 0; j < q.options.length; j++) {
+    document.getElementById('opt_' + qIndex + '_' + j).disabled = true;
+  }
+  card.classList.add('skipped');
+  skippedCount++;
+  updateScore();
+
+  const fb = document.getElementById('fb_' + qIndex);
+  fb.innerHTML = `<div class="feedback skipped"><strong>Skipped</strong>${q.explanation}</div>`;
+
+  if (answered + skippedCount === visibleQuestions.length) showSummary();
+}
+
+function updateScore() {
+  const total = visibleQuestions.length;
+  const done = answered + skippedCount;
+  document.getElementById('scoreBar').textContent = `Score: ${correct}/${done} answered`;
+  document.getElementById('progress').style.width = (done / total * 100) + '%';
+}
+
+function showSummary() {
+  const total = visibleQuestions.length;
+  const pct = answered > 0 ? Math.round(correct / answered * 100) : 0;
+  document.getElementById('sumScore').textContent = pct + '%';
+  document.getElementById('sumSub').textContent = `${correct} correct out of ${answered} answered (${skippedCount} skipped)`;
+  document.getElementById('sumBreak').innerHTML =
+    `<span class="bd-item bd-c">✓ Correct: ${correct}</span>
+     <span class="bd-item bd-w">✗ Wrong: ${wrong}</span>
+     <span class="bd-item bd-s">— Skipped: ${skippedCount}</span>`;
+  document.getElementById('summary').style.display = 'block';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+renderQuestions();
+</script>
+</body>
+</html>
